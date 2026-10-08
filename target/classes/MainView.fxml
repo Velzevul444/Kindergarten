@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1">
+
+    <padding>
+        <Insets top="16" right="16" bottom="16" left="16"/>
+    </padding>
+
+    <top>
+        <VBox spacing="12">
+            <Label text="Заявления на зачисление"
+                   style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+
+            <HBox spacing="10">
+                <TextField fx:id="searchField"
+                           promptText="Поиск по имени ребёнка или ID родителя"
+                           HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="statusFilter"
+                          promptText="Все статусы"
+                          prefWidth="170"/>
+                <Button text="Обновить"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <TableView fx:id="enrollmentTable">
+            <columns>
+                <TableColumn fx:id="childNameColumn"
+                             text="Имя ребёнка"
+                             prefWidth="260"/>
+                <TableColumn fx:id="parentIdColumn"
+                             text="ID родителя"
+                             prefWidth="140"/>
+                <TableColumn fx:id="createdAtColumn"
+                             text="Дата заявления"
+                             prefWidth="180"/>
+                <TableColumn fx:id="statusColumn"
+                             text="Статус"
+                             prefWidth="180"/>
+            </columns>
+        </TableView>
+    </center>
+
+    <bottom>
+        <VBox spacing="10">
+            <HBox spacing="10">
+                <Button text="Добавить"/>
+                <Button text="Редактировать"/>
+                <Button text="Удалить"/>
+                <Button text="Экспортировать"/>
+                <Button text="Статистика"/>
+            </HBox>
+
+            <Label fx:id="infoLabel" text="Заявлений: 0"/>
+        </VBox>
+    </bottom>
+</BorderPane>

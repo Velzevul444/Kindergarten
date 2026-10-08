@@ -1,3 +1,4 @@
+ui/MainApp.class
 utils/ExcelExporter.class
 repositories/JdbcParentRepo.class
 repositories/JdbcEnrollRepo.class
