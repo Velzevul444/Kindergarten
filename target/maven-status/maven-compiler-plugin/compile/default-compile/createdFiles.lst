@@ -6,11 +6,14 @@ repositories/EnrollmentRepo.class
 Main$1.class
 repositories/MemoryEnrollRepo.class
 Main.class
+ui/MainViewController$2.class
 classes/Enrollment.class
 repositories/ParentRepo.class
+ui/MainViewController$1.class
 exceptions/EntityNotFound.class
 classes/Parents.class
 exceptions/BusinessException.class
 Enumes/Status.class
 services/EnrollService.class
+ui/MainViewController.class
 utils/Database.class

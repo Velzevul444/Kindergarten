@@ -4,8 +4,11 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import classes.Enrollment;
 
+import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -13,6 +16,35 @@ import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 
 public class ExcelExporter {
+
+    public static void exportEnrollments(
+            java.util.List<Enrollment> enrollments,
+            File file
+    ) throws IOException {
+        try (Workbook workbook = new XSSFWorkbook();
+             FileOutputStream outputStream = new FileOutputStream(file)) {
+            Sheet sheet = workbook.createSheet("Заявления");
+            String[] headers = {"ID", "Имя ребёнка", "ID родителя", "Дата заявления", "Статус"};
+            Row header = sheet.createRow(0);
+            for (int i = 0; i < headers.length; i++) {
+                header.createCell(i).setCellValue(headers[i]);
+            }
+
+            int rowNumber = 1;
+            for (Enrollment enrollment : enrollments) {
+                Row row = sheet.createRow(rowNumber++);
+                row.createCell(0).setCellValue(enrollment.getId());
+                row.createCell(1).setCellValue(enrollment.getChildName());
+                row.createCell(2).setCellValue(enrollment.getParentId());
+                row.createCell(3).setCellValue(enrollment.getCreatedAt().toString());
+                row.createCell(4).setCellValue(enrollment.getStatus().name());
+            }
+            for (int column = 0; column < headers.length; column++) {
+                sheet.autoSizeColumn(column);
+            }
+            workbook.write(outputStream);
+        }
+    }
 
     public static void exportAllTables() {
         String fileName = "database_export.xlsx";

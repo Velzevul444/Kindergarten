@@ -1,0 +1,4 @@
+# Copy this file to database.properties and set credentials for your PostgreSQL instance.
+db.url=jdbc:postgresql://localhost:5432/kindergarten
+db.user=postgres
+db.password=
