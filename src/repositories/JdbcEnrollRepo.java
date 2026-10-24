@@ -98,6 +98,9 @@ public class JdbcEnrollRepo implements EnrollmentRepo {
     }
 
     private RuntimeException databaseError(SQLException error) {
-        return new IllegalStateException("Database operation failed: " + error.getMessage(), error);
+        return new IllegalStateException(
+                "Не удалось выполнить операцию с базой данных. Проверьте подключение и введённые данные.",
+                error
+        );
     }
 }

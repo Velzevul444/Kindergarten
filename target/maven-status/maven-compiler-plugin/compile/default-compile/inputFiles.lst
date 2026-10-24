@@ -9,8 +9,15 @@
 /Users/maximkuchiev/IdeaProjects/untitled1/src/repositories/JdbcParentRepo.java
 /Users/maximkuchiev/IdeaProjects/untitled1/src/repositories/MemoryEnrollRepo.java
 /Users/maximkuchiev/IdeaProjects/untitled1/src/repositories/ParentRepo.java
+/Users/maximkuchiev/IdeaProjects/untitled1/src/repositories/UserRepository.java
+/Users/maximkuchiev/IdeaProjects/untitled1/src/services/AuthService.java
+/Users/maximkuchiev/IdeaProjects/untitled1/src/services/EmailService.java
 /Users/maximkuchiev/IdeaProjects/untitled1/src/services/EnrollService.java
+/Users/maximkuchiev/IdeaProjects/untitled1/src/services/ParentService.java
 /Users/maximkuchiev/IdeaProjects/untitled1/src/ui/MainApp.java
 /Users/maximkuchiev/IdeaProjects/untitled1/src/ui/MainViewController.java
+/Users/maximkuchiev/IdeaProjects/untitled1/src/ui/auth/AuthController.java
+/Users/maximkuchiev/IdeaProjects/untitled1/src/ui/enrollment/EnrollmentController.java
+/Users/maximkuchiev/IdeaProjects/untitled1/src/ui/parent/ParentViewController.java
 /Users/maximkuchiev/IdeaProjects/untitled1/src/utils/Database.java
 /Users/maximkuchiev/IdeaProjects/untitled1/src/utils/ExcelExporter.java

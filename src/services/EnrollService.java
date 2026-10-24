@@ -21,19 +21,19 @@ public class EnrollService {
         if (enrollment.getChildName() == null
                 || enrollment.getChildName().isBlank()) {
             throw new BusinessException(
-                    "Child name cannot be empty."
+                    "Имя ребёнка не может быть пустым."
             );
         }
 
         if (repository.findById(enrollment.getId()) != null) {
             throw new BusinessException(
-                    "Enrollment with this ID already exists."
+                    "Заявление с таким ID уже существует."
             );
         }
 
         if (!parentRepository.existsById(enrollment.getParentId())) {
             throw new BusinessException(
-                "Parent with this ID does not exist."
+                "Родитель с таким ID не найден."
             );
         }
 
@@ -49,7 +49,7 @@ public class EnrollService {
 
         if (enrollment == null) {
             throw new EntityNotFound(
-                    "Enrollment with this ID was not found."
+                    "Заявление с таким ID не найдено."
             );
         }
 
@@ -62,7 +62,7 @@ public class EnrollService {
         if (enrollment.getChildName() == null
                 || enrollment.getChildName().isBlank()) {
             throw new BusinessException(
-                    "Child name cannot be empty."
+                    "Имя ребёнка не может быть пустым."
             );
         }
 

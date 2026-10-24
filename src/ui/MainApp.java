@@ -17,7 +17,7 @@ public class MainApp extends Application {
         stage.setTitle("Система зачисления в детский сад");
         stage.setScene(new Scene(root, 1000, 650));
         stage.setMinWidth(800);
-        stage.setMinHeight(500);
+        stage.setMinHeight(600);
         stage.getScene().getStylesheets().add(
                 MainApp.class.getResource("/styles.css").toExternalForm()
         );
