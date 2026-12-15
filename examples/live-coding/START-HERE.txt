@@ -1,0 +1,14 @@
+Четыре независимых варианта, каждый — только Main.java, максимум 75 строк.
+01: сущность, репозиторий в памяти, CRUD; ID задаётся вручную.
+02: Scanner, создание и список; для краткости без ID и полного CRUD.
+03: JDBC, создание и чтение; нужен драйвер H2 или PostgreSQL в classpath.
+04: Spring Data JPA, CRUD и поиск; package study. Нужен учебный Spring Boot
+проект с зависимостями spring-boot-starter-data-jpa и h2. Помести единственный
+Main.java в src/main/java/study. Основной backend для этого не изменяй.
+Java 21+. Первые два варианта: java Main.java из соответствующей папки.
+JDBC: java --class-path /путь/к/h2.jar Main.java
+PostgreSQL: задай LIVE_DB_URL, LIVE_DB_USER, LIVE_DB_PASSWORD и используй
+postgresql.jar вместо h2.jar. Используй отдельную учебную базу.
+Вариант JPA: запусти main в IDEA с зависимостями учебного проекта.
+У всех вариантов геттеры и сеттер имени с проверкой. В JPA ID назначает БД.
+Каждый вариант запускается отдельно: одинаковые имена классов намеренны.

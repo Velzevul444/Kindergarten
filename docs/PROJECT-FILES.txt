@@ -1,0 +1,572 @@
+НАЗНАЧЕНИЕ ФАЙЛОВ ПРОЕКТА
+
+Основной сайт: frontend (React) + backend (Spring Boot) + PostgreSQL.
+Связь: React → /api/workspace → WorkspaceService/ForecastService → public.
+Отдельный API /api/items использует JPA-модель kindergarten_backend.
+Он сохранён: архив, заметки, CSV и массовые операции — действующие API,
+хотя ещё не подключены к React-кабинету.
+
+Сохранённые отдельные части:
+desktop — прежний JavaFX/консольный клиент; основной сайт его не собирает.
+examples — учебные файлы для защиты; основной сайт их не собирает.
+docs и docx/xlsx — документация и пользовательские материалы.
+
+Не перечисляются по одному: .git (история), .idea (локальные настройки IDE),
+node_modules (установленные сторонние библиотеки), target и frontend/dist
+(воспроизводимые результаты сборки). Эти каталоги не являются исходным кодом.
+.env-файлы сохранены; ни их содержимое, ни секреты сюда не скопированы.
+
+УДАЛЕНО ПРИ ОЧИСТКЕ
+Пустой service/asd.java; не подключённые к HTTP-контроллерам старые сервисы
+BinancePayService, BinancePayClient, YooKassaPaymentService, DemoPaymentService;
+их настройки BinancePayProperties/YooKassaProperties и DTO PaymentResponse;
+неиспользуемые UserCreateRequest, UserUpdateRequest, PasswordResetResponse,
+AuditEventResponse; тест удалённого провайдера BinancePayServiceTest.
+Удалена также desktop/src/repositories/MemoryEnrollRepo.java: ни один
+клиент её не создаёт; консольный и JavaFX-клиент используют JDBC.
+Также убраны настройки Binance/ЮKassa из Compose, application.yml и образцов
+.env. Рабочие .env не изменены. Исторические миграции и данные сохранены.
+
+ПОФАЙЛОВЫЙ СПРАВОЧНИК
+Пути ниже относительно корня проекта.
+
+.dockerignore
+    Исключает лишние файлы и секреты из контекста Docker-сборки.
+
+.env
+    Рабочие секретные настройки запуска Docker. Содержимое здесь не раскрывается.
+
+.env.example
+    Образец корневых переменных для Docker и Bybit.
+
+.gitignore
+    Исключает из Git сборки, зависимости, настройки IDE и секретные файлы.
+
+README.md
+    Основная инструкция по структуре, запуску, разработке и тестам.
+
+backend/.env
+    Локальный файл настроек backend; сам Spring Boot не читает .env автоматически, переменные передаются средой запуска.
+
+backend/.env.example
+    Образец переменных для локального запуска backend.
+
+backend/Dockerfile
+    Сборка React, затем Java; упаковка приложения для запуска на Java 21.
+
+backend/README.md
+    Подробные инструкции по API, оплате и учебной истории.
+
+backend/docker-compose.yml
+    Сервисы PostgreSQL/backend, локальные порты, healthcheck и постоянные тома.
+
+backend/pom.xml
+    Зависимости и сборка Spring Boot: JPA, Security, Flyway, Bybit, DJL, тесты; включает frontend/dist в JAR.
+
+backend/scripts/expand-forecast-demo.sql
+    Ручной сценарий расширения учебной истории заявлений и родителей.
+
+backend/scripts/reshape-forecast-demo.sql
+    Ручной сценарий перераспределения дат учебной истории; не запускается автоматически.
+
+backend/scripts/seed-forecast-demo.sql
+    Исходный ручной сценарий учебного набора прогнозирования; не запускается автоматически.
+
+backend/src/main/java/com/kindergarten/backend/KindergartenBackendApplication.java
+    Точка входа Spring Boot; запускает сервер и поиск компонентов/настроек.
+
+backend/src/main/java/com/kindergarten/backend/config/BybitPayProperties.java
+    Настройки Bybit Pay: ключи, сумма, валюта и параметры магазина.
+
+backend/src/main/java/com/kindergarten/backend/config/JwtProperties.java
+    Параметры подписи JWT и времени жизни токенов.
+
+backend/src/main/java/com/kindergarten/backend/config/OpenApiConfig.java
+    Описание API для OpenAPI/Swagger.
+
+backend/src/main/java/com/kindergarten/backend/config/SecurityConfig.java
+    Правила доступа, JWT-фильтр, CORS и BCrypt для паролей.
+
+backend/src/main/java/com/kindergarten/backend/controller/AnalyticsController.java
+    Аналитическая сводка для JPA-модели заявлений через /api/analytics/summary.
+
+backend/src/main/java/com/kindergarten/backend/controller/AuthController.java
+    HTTP-маршруты входа, регистрации, кода почты, обновления токенов, выхода и смены пароля.
+
+backend/src/main/java/com/kindergarten/backend/controller/BybitWebhookController.java
+    Принимает уведомления Bybit о платеже; передаёт их на проверку и обработку.
+
+backend/src/main/java/com/kindergarten/backend/controller/EnrollmentController.java
+    Отдельный API /api/items: JPA-заявления, архив, восстановление, массовые операции, заметки и CSV.
+
+backend/src/main/java/com/kindergarten/backend/controller/AdminController.java
+    Администрирование пользователей и просмотр журнала аудита через /api/admin.
+
+backend/src/main/java/com/kindergarten/backend/controller/ReferenceController.java
+    API справочника групп: чтение, создание, изменение и переключение активности.
+
+backend/src/main/java/com/kindergarten/backend/controller/WorkspaceController.java
+    API React-кабинета: родители, заявления, платежи и проверка связи Bybit.
+
+backend/src/main/java/com/kindergarten/backend/domain/AuditEvent.java
+    JPA-сущность события аудита: кто, когда и что сделал.
+
+backend/src/main/java/com/kindergarten/backend/domain/Enrollment.java
+    JPA-сущность расширенного заявления: статус, приоритет, архив и версия для конкурентного обновления.
+
+backend/src/main/java/com/kindergarten/backend/domain/EnrollmentNote.java
+    JPA-сущность заметки к заявлению.
+
+backend/src/main/java/com/kindergarten/backend/domain/EnrollmentStatus.java
+    Допустимые статусы JPA-заявлений.
+
+backend/src/main/java/com/kindergarten/backend/domain/EnrollmentTag.java
+    JPA-сущность тега заявления.
+
+backend/src/main/java/com/kindergarten/backend/domain/RefreshSession.java
+    JPA-сущность refresh-сессии и её отзыва/срока действия.
+
+backend/src/main/java/com/kindergarten/backend/domain/Role.java
+    Роли VIEWER и EDITOR; роли ADMIN сейчас нет.
+
+backend/src/main/java/com/kindergarten/backend/domain/StudyGroup.java
+    JPA-сущность группы детского сада.
+
+backend/src/main/java/com/kindergarten/backend/domain/UserAccount.java
+    JPA-сущность учётной записи, пароля, ролей и состояния доступа.
+
+backend/src/main/java/com/kindergarten/backend/dto/AnalyticsResponse.java
+    DTO сводной аналитики JPA-заявлений.
+
+backend/src/main/java/com/kindergarten/backend/dto/AuthResponse.java
+    DTO ответа авторизации с токенами и данными пользователя.
+
+backend/src/main/java/com/kindergarten/backend/dto/BulkRequest.java
+    DTO идентификаторов и параметров массовой операции.
+
+backend/src/main/java/com/kindergarten/backend/dto/BulkResult.java
+    DTO результата массовой операции.
+
+backend/src/main/java/com/kindergarten/backend/dto/BybitPaymentResponse.java
+    DTO платежа Bybit: ID, статус, сумма, валюта, ссылка и QR.
+
+backend/src/main/java/com/kindergarten/backend/dto/EnrollmentRecord.java
+    DTO строки заявления React-кабинета, отдельный от JPA Enrollment.
+
+backend/src/main/java/com/kindergarten/backend/dto/EnrollmentRecordRequest.java
+    DTO создания/изменения заявления React-кабинета.
+
+backend/src/main/java/com/kindergarten/backend/dto/EnrollmentRequest.java
+    DTO создания/изменения JPA-заявления, включая версию.
+
+backend/src/main/java/com/kindergarten/backend/dto/EnrollmentResponse.java
+    DTO расширенного JPA-заявления для ответа API.
+
+backend/src/main/java/com/kindergarten/backend/dto/GroupRequest.java
+    DTO входных данных группы.
+
+backend/src/main/java/com/kindergarten/backend/dto/GroupResponse.java
+    DTO группы в ответе API.
+
+backend/src/main/java/com/kindergarten/backend/dto/ImportPreviewResponse.java
+    DTO проверки CSV: допустимые строки и ошибки.
+
+backend/src/main/java/com/kindergarten/backend/dto/LoginRequest.java
+    DTO почты и пароля для входа.
+
+backend/src/main/java/com/kindergarten/backend/dto/NoteRequest.java
+    DTO создания заметки.
+
+backend/src/main/java/com/kindergarten/backend/dto/NoteResponse.java
+    DTO заметки в ответе API.
+
+backend/src/main/java/com/kindergarten/backend/dto/NoteUpdateRequest.java
+    DTO изменения заметки.
+
+backend/src/main/java/com/kindergarten/backend/dto/ParentRecord.java
+    DTO записи родителя в ответе кабинета.
+
+backend/src/main/java/com/kindergarten/backend/dto/ParentRequest.java
+    DTO данных родителя для создания/изменения.
+
+backend/src/main/java/com/kindergarten/backend/dto/PasswordChangeRequest.java
+    DTO старого и нового паролей для смены пароля.
+
+backend/src/main/java/com/kindergarten/backend/dto/RefreshRequest.java
+    DTO refresh-токена для обновления сессии или выхода.
+
+backend/src/main/java/com/kindergarten/backend/dto/RegistrationCodeRequest.java
+    DTO адреса почты для запроса кода.
+
+backend/src/main/java/com/kindergarten/backend/dto/RegistrationRequest.java
+    DTO регистрации: почта, имя, пароль и код подтверждения.
+
+backend/src/main/java/com/kindergarten/backend/dto/UserCreatedResponse.java
+    DTO созданной учётной записи и временного пароля; используется сервисом управления пользователями.
+
+backend/src/main/java/com/kindergarten/backend/dto/UserDto.java
+    DTO данных учётной записи без хеша пароля.
+
+backend/src/main/java/com/kindergarten/backend/error/ApiError.java
+    Структура JSON-ответа об ошибке.
+
+backend/src/main/java/com/kindergarten/backend/error/ApiExceptionHandler.java
+    Общий обработчик исключений контроллеров и ошибок валидации.
+
+backend/src/main/java/com/kindergarten/backend/error/ResourceNotFoundException.java
+    Исключение для отсутствующей записи.
+
+backend/src/main/java/com/kindergarten/backend/filter/CorrelationIdFilter.java
+    Назначает идентификатор запроса для сопоставления ответов и журналов.
+
+backend/src/main/java/com/kindergarten/backend/forecast/CountNormalizer.java
+    Рассчитывает масштаб только по обучающей истории; нормализует числа и переводит прогноз обратно в заявления.
+
+backend/src/main/java/com/kindergarten/backend/forecast/DjlForecastModel.java
+    Нейросеть MLP: 12 лагов и сезонность, регуляризация, подбор эпох, внешняя проверка и прогноз на 6 месяцев.
+
+backend/src/main/java/com/kindergarten/backend/forecast/ForecastController.java
+    API получения аналитики кабинета и запуска обучения DJL.
+
+backend/src/main/java/com/kindergarten/backend/forecast/ForecastService.java
+    Считает месячные количества из public.enrollments, запускает фоновое обучение и кеширует результат в памяти.
+
+backend/src/main/java/com/kindergarten/backend/forecast/MonthlySeries.java
+    Формирует непрерывную историю завершённых месяцев; проверяет достаточность данных.
+
+backend/src/main/java/com/kindergarten/backend/repository/AuditEventRepository.java
+    Spring Data JPA-репозиторий для хранения и поиска событий аудита.
+
+backend/src/main/java/com/kindergarten/backend/repository/EnrollmentNoteRepository.java
+    Spring Data JPA-репозиторий для хранения и поиска заметок.
+
+backend/src/main/java/com/kindergarten/backend/repository/EnrollmentRepository.java
+    Spring Data JPA-репозиторий для хранения и поиска JPA-заявлений.
+
+backend/src/main/java/com/kindergarten/backend/repository/EnrollmentTagRepository.java
+    Spring Data JPA-репозиторий для хранения и поиска тегов заявлений.
+
+backend/src/main/java/com/kindergarten/backend/repository/RefreshSessionRepository.java
+    Spring Data JPA-репозиторий для хранения и поиска refresh-сессий.
+
+backend/src/main/java/com/kindergarten/backend/repository/StudyGroupRepository.java
+    Spring Data JPA-репозиторий для хранения и поиска групп.
+
+backend/src/main/java/com/kindergarten/backend/repository/UserAccountRepository.java
+    Spring Data JPA-репозиторий для хранения и поиска учётных записей.
+
+backend/src/main/java/com/kindergarten/backend/security/JwtAuthenticationFilter.java
+    Извлекает Bearer-токен запроса и устанавливает аутентификацию Spring Security.
+
+backend/src/main/java/com/kindergarten/backend/security/JwtService.java
+    Выпуск и проверка JWT-токенов.
+
+backend/src/main/java/com/kindergarten/backend/service/AnalyticsService.java
+    Вычисляет сводные показатели JPA-заявлений.
+
+backend/src/main/java/com/kindergarten/backend/service/AuditService.java
+    Записывает и ищет события аудита; не все операции кабинета подключены к этому сервису.
+
+backend/src/main/java/com/kindergarten/backend/service/AuthService.java
+    Вход, регистрация, проверка пароля, блокировка входа, обновление и отзыв сессий.
+
+backend/src/main/java/com/kindergarten/backend/service/BybitPayClient.java
+    HTTP-запросы к Bybit, подпись запросов и проверка подключения.
+
+backend/src/main/java/com/kindergarten/backend/service/BybitPayService.java
+    Создание счёта, проверка и обновление статуса платежа; обработка подтверждений Bybit.
+
+backend/src/main/java/com/kindergarten/backend/service/BybitWebhookVerifier.java
+    Проверяет подпись и допустимость уведомления Bybit.
+
+backend/src/main/java/com/kindergarten/backend/service/CsvImportExportService.java
+    Экспорт JPA-заявлений, проверка CSV и применение импорта.
+
+backend/src/main/java/com/kindergarten/backend/service/EmailVerificationService.java
+    Отправка и проверка одноразового кода подтверждения почты.
+
+backend/src/main/java/com/kindergarten/backend/service/EnrollmentService.java
+    Бизнес-логика JPA-заявлений: поиск, CRUD, приоритет, архив, массовые операции, заметки и аудит.
+
+backend/src/main/java/com/kindergarten/backend/service/StudyGroupService.java
+    Операции со справочником групп.
+
+backend/src/main/java/com/kindergarten/backend/service/UserAccountService.java
+    Преобразование пользователя для /auth/me; также содержит логику управления учётными записями без отдельного админ-экрана.
+
+backend/src/main/java/com/kindergarten/backend/service/WorkspaceService.java
+    SQL через JdbcTemplate для родителей и заявлений React-кабинета в схеме public.
+
+backend/src/main/resources/application.yml
+    Настройки подключения к БД, Hibernate, Flyway, JWT, Swagger и Bybit.
+
+backend/src/main/resources/db/migration/V1__init.sql
+    Создаёт основные таблицы JPA-модуля: пользователи, группы, заявления и связанные сущности.
+
+backend/src/main/resources/db/migration/V2__login_lockout.sql
+    Добавляет поля временной блокировки входа.
+
+backend/src/main/resources/db/migration/V3__assign_default_group.sql
+    Назначает группу по умолчанию.
+
+backend/src/main/resources/db/migration/V4__fxml_workspace.sql
+    Создаёт/подготавливает таблицы public для кабинета, совместимого со старым клиентом.
+
+backend/src/main/resources/db/migration/V5__yookassa_payments.sql
+    Историческая миграция таблицы платежей ЮKassa; нужна для целостности цепочки Flyway.
+
+backend/src/main/resources/db/migration/V6__demo_enrollment_payments.sql
+    Историческая миграция таблицы демоплатежей; таблица учитывается действующей логикой кабинета.
+
+backend/src/main/resources/db/migration/V7__binance_pay.sql
+    Историческая миграция полей Binance; не удаляется после применения.
+
+backend/src/main/resources/db/migration/V8__bybit_pay.sql
+    Добавляет структуру хранения платежей Bybit.
+
+backend/src/main/resources/db/migration/V9__forecast_date_index.sql
+    Добавляет индекс даты для прогнозирования.
+
+backend/src/test/java/com/kindergarten/backend/BackendSmokeTest.java
+    Интеграционные тесты Spring Context, healthcheck, входа, регистрации, CRUD, фильтрации, приоритета и безопасности на H2.
+
+backend/src/test/java/com/kindergarten/backend/forecast/CountNormalizerTest.java
+    Проверяет нормализацию, обратное преобразование, нулевые ряды и фиксированный масштаб.
+
+backend/src/test/java/com/kindergarten/backend/forecast/DjlForecastModelTest.java
+    Запускает обучение DJL; проверяет горизонт, неотрицательность, даты и отсутствие утечки проверочных значений.
+
+backend/src/test/java/com/kindergarten/backend/forecast/ForecastServiceTest.java
+    Проверяет агрегацию дат, исключение неполного месяца и сброс кеша при изменении истории.
+
+backend/src/test/java/com/kindergarten/backend/forecast/MonthlySeriesTest.java
+    Проверяет заполнение месячного ряда и минимальную историю.
+
+backend/src/test/java/com/kindergarten/backend/service/BybitConnectionTest.java
+    Тесты запросов проверки связи с Bybit.
+
+backend/src/test/java/com/kindergarten/backend/service/BybitPayServiceTest.java
+    Тесты логики счёта и статусов Bybit без реальных денежных переводов.
+
+backend/src/test/java/com/kindergarten/backend/service/BybitWebhookVerifierTest.java
+    Тесты проверки подписей уведомлений Bybit.
+
+backend/start-compose.ps1
+    Альтернативный запуск Compose из корня проекта через PowerShell.
+
+desktop/README.md
+    Инструкция для отдельного JavaFX-клиента.
+
+desktop/pom.xml
+    Отдельная Maven-сборка сохранённого JavaFX-клиента.
+
+desktop/src/Enumes/Status.java
+    Статусы заявлений JavaFX-клиента.
+
+desktop/src/Main.java
+    Отдельная консольная точка входа старого клиента.
+
+desktop/src/classes/Enrollment.java
+    Модель заявления старого клиента.
+
+desktop/src/classes/Parents.java
+    Модель родителя старого клиента.
+
+desktop/src/exceptions/BusinessException.java
+    Ошибка бизнес-правил старого клиента.
+
+desktop/src/exceptions/EntityNotFound.java
+    Ошибка отсутствующей записи старого клиента.
+
+desktop/src/repositories/EnrollmentRepo.java
+    Интерфейс операций с заявлениями.
+
+desktop/src/repositories/JdbcEnrollRepo.java
+    JDBC-реализация хранения заявлений.
+
+desktop/src/repositories/JdbcParentRepo.java
+    JDBC-реализация хранения родителей.
+
+desktop/src/repositories/ParentRepo.java
+    Интерфейс операций с родителями.
+
+desktop/src/repositories/UserRepository.java
+    Доступ к учётным записям старого клиента.
+
+desktop/src/resources/AuthView.fxml
+    Разметка окна входа JavaFX.
+
+desktop/src/resources/EnrollmentView.fxml
+    Разметка окна заявлений JavaFX.
+
+desktop/src/resources/MainView.fxml
+    Разметка главного окна JavaFX.
+
+desktop/src/resources/ParentView.fxml
+    Разметка окна родителей JavaFX.
+
+desktop/src/resources/styles.css
+    Стили JavaFX-интерфейса.
+
+desktop/src/services/AuthService.java
+    Логика входа/регистрации старого клиента.
+
+desktop/src/services/EmailService.java
+    Отправка и проверка кода по почте старого клиента.
+
+desktop/src/services/EnrollService.java
+    Бизнес-операции с заявлениями старого клиента.
+
+desktop/src/services/ParentService.java
+    Бизнес-операции с родителями старого клиента.
+
+desktop/src/ui/MainApp.java
+    Запуск JavaFX-приложения.
+
+desktop/src/ui/MainViewController.java
+    Контроллер основной сцены JavaFX.
+
+desktop/src/ui/auth/AuthController.java
+    Контроллер входа/регистрации JavaFX.
+
+desktop/src/ui/enrollment/EnrollmentController.java
+    Контроллер интерфейса заявлений JavaFX.
+
+desktop/src/ui/parent/ParentViewController.java
+    Контроллер интерфейса родителей JavaFX.
+
+desktop/src/utils/Database.java
+    JDBC-подключение к БД старого клиента.
+
+desktop/src/utils/ExcelExporter.java
+    Экспорт данных старого клиента в Excel.
+
+docs/PROJECT-FILES.txt
+    Этот справочник назначения файлов проекта.
+
+docs/exports/database_export.xlsx
+    Сохранённый экспорт данных; пользовательский файл, не часть запуска сайта.
+
+docs/forecast-explained.txt
+    Пояснение DJL, нормализации, ранней остановки и ограничений прогноза.
+
+docs/two-factor-explained.txt
+    Пояснение проверки почтового кода и соответствующего кода проекта.
+
+examples/live-coding/01-memory-one-file/Main.java
+    Короткий пример сущности и репозитория в памяти.
+
+examples/live-coding/02-scanner-one-file/Main.java
+    Короткий пример ввода через Scanner.
+
+examples/live-coding/03-jdbc/Main.java
+    Короткий пример сущности и репозитория JDBC.
+
+examples/live-coding/04-spring-jpa/Main.java
+    Короткий пример @Entity и Spring Data JPA.
+
+examples/live-coding/05-all-in-one/Main.java
+    Объединённый пример: PostgreSQL, Scanner, @Entity, JpaRepository и CRUD.
+
+examples/live-coding/START-HERE.txt
+    Описание вариантов для лайвкодинга и необходимых зависимостей.
+
+frontend/checkout.html
+    HTML-точка входа страницы оплаты; сохраняет маршрут /checkout.html.
+
+frontend/index.html
+    HTML-точка входа React-кабинета.
+
+frontend/package-lock.json
+    Фиксирует версии npm-зависимостей для воспроизводимой установки npm ci.
+
+frontend/package.json
+    Зависимости React/Vite и команды разработки, тестов и сборки.
+
+frontend/src/App.jsx
+    Проверяет сессию и выбирает страницу входа, кабинета или оплаты.
+
+frontend/src/api/client.js
+    Общий HTTP-клиент, Bearer-токен, обновление сессии и выход.
+
+frontend/src/api/client.test.js
+    Тесты обновления токенов, ошибок авторизации и пустого ответа.
+
+frontend/src/components/Brand.jsx
+    Логотип и название приложения.
+
+frontend/src/components/Pagination.jsx
+    Кнопки перехода между страницами таблицы.
+
+frontend/src/features/auth/AuthPage.jsx
+    Формы входа и регистрации с кодом по почте.
+
+frontend/src/features/auth/AuthPage.test.jsx
+    Тест отправки формы входа.
+
+frontend/src/features/forecast/ForecastChart.jsx
+    SVG-график истории, проверки и будущего прогноза; подписи и подсказки.
+
+frontend/src/features/forecast/ForecastPanel.jsx
+    Кнопка прогнозирования, опрос статуса расчёта и показатели качества.
+
+frontend/src/features/forecast/ForecastPanel.test.jsx
+    Тест запуска прогнозирования и состояния недостаточных данных.
+
+frontend/src/features/payments/Checkout.jsx
+    Интерфейс оплаты: запрос счёта, QR/ссылка, проверка статуса и тестовый режим.
+
+frontend/src/features/payments/Checkout.test.jsx
+    Тест отличия проверки подключения от создания реального счёта.
+
+frontend/src/features/payments/checkoutUrl.js
+    Проверка допустимости ссылки перехода на Bybit.
+
+frontend/src/features/payments/checkoutUrl.test.js
+    Тест допустимых и запрещённых ссылок оплаты.
+
+frontend/src/features/workspace/RecordDialog.jsx
+    Диалог создания и изменения родителя или заявления.
+
+frontend/src/features/workspace/RecordDialog.test.jsx
+    Тест сохранения формы и отображения ошибок.
+
+frontend/src/features/workspace/Workspace.jsx
+    Кабинет: таблицы родителей/заявлений, фильтры, страницы, экспорт и аналитика.
+
+frontend/src/features/workspace/Workspace.test.jsx
+    Тест фильтрации и пагинации кабинета.
+
+frontend/src/features/workspace/constants.js
+    Словари статусов и экспорт заявлений в CSV.
+
+frontend/src/main.jsx
+    Монтирует React-приложение в HTML.
+
+frontend/src/styles/app.css
+    Оформление входа, кабинета, таблиц, форм и графиков.
+
+frontend/src/styles/checkout.css
+    Оформление страницы оплаты.
+
+frontend/src/test-setup.js
+    Общая настройка среды фронтенд-тестов.
+
+frontend/vite.config.js
+    Настройки React/Vite, двух HTML-входов, проксирования /api и Vitest.
+
+pom.xml
+    Корневой Maven-агрегатор; основной модуль — backend.
+
+scripts/build.sh
+    Устанавливает зависимости фронтенда, запускает тесты и собирает React и backend.
+
+scripts/start.sh
+    Собирает и запускает сайт и PostgreSQL через Docker Compose.
+
+scripts/stop.sh
+    Останавливает контейнеры проекта без удаления данных.
+
+Практическая5_Кучиев.docx
+    Пользовательский документ практической работы; не часть запуска сайта.
+

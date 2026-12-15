@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ui.auth.AuthController"
+      spacing="10"
+      styleClass="header">
+    <Label text="Система зачисления в детский сад" styleClass="title"/>
+    <HBox spacing="10">
+        <Button fx:id="loginButton"
+                text="Войти"
+                onAction="#onLogin"
+                styleClass="primary-button"/>
+        <Button fx:id="registerButton"
+                text="Регистрация"
+                onAction="#onRegister"
+                styleClass="secondary-button"/>
+        <Button fx:id="logoutButton"
+                text="Выйти"
+                onAction="#onLogout"
+                styleClass="danger-button"/>
+        <Label fx:id="authStatusLabel" text="Войдите или зарегистрируйтесь для продолжения."/>
+    </HBox>
+</VBox>

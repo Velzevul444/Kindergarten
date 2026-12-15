@@ -31,3 +31,18 @@ bin/
 
 # Local database credentials
 /src/resources/database.properties
+
+# Local environment and build outputs
+/.env
+/backend/.env
+/backend/target/
+# Generated files, dependencies, and per-machine IDE configuration
+**/target/
+**/node_modules/
+/frontend/dist/
+/frontend/coverage/
+.idea/
+*.iml
+/desktop/src/resources/database.properties
+.env
+**/.env

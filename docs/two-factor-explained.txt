@@ -1,0 +1,237 @@
+ПОДТВЕРЖДЕНИЕ ПОЧТЫ И ДВУХФАКТОРНАЯ АУТЕНТИФИКАЦИЯ
+
+Этот файл — учебная выписка кода сайта и пояснений, не новый исполняемый модуль.
+Рабочая реализация уже выделена в отдельный EmailVerificationService.java:
+backend/src/main/java/com/kindergarten/backend/service/EmailVerificationService.java
+
+1. ЧТО РЕАЛИЗОВАНО СЕЙЧАС
+
+Подтверждение владения электронной почтой при регистрации.
+Пользователь запрашивает код, получает письмо и отправляет код вместе с данными
+регистрации. При обычном входе AuthService.login проверяет пароль и выдаёт токены
+без отдельной проверки кода. Поэтому называть текущий вход двухфакторным неверно.
+
+Полноценная двухфакторная аутентификация требует двух разных факторов:
+например, знания пароля и владения устройством-аутентификатором.
+Два пароля или пароль плюс секретный вопрос не являются двумя разными факторами.
+Проверка почты при создании аккаунта сама по себе не добавляет второй фактор ко входу.
+
+2. ЦЕПОЧКА ВЫЗОВОВ В ПРОЕКТЕ
+
+POST /api/auth/registration-code
+  -> AuthController.requestRegistrationCode
+  -> AuthService.requestRegistrationCode
+     Нормализует email и проверяет отсутствие существующего аккаунта.
+  -> EmailVerificationService.requestCode
+     Генерирует и отправляет код.
+
+POST /api/auth/register
+  -> AuthController.register
+  -> AuthService.register
+     Проверяет данные, затем вызывает verifyCode(email, code).
+     После успешной проверки сохраняет пользователя с BCrypt-хешем пароля.
+     Вызывает login, который выдаёт access token и refresh token.
+
+3. КАК РАБОТАЕТ СЕРВИС
+
+@Service: Spring создаёт экземпляр сервиса и внедряет его в AuthService.
+@Value: SMTP-настройки берутся из конфигурации/переменных окружения.
+Реальные пароли и ключи в эту выписку не включены.
+
+requestCode(email):
+- Проверяет паузу между отправками: 60 секунд, пока сохранена предыдущая запись.
+- Проверяет SMTP-настройки.
+- SecureRandom создаёт число от 0 до 999999; %06d дополняет его нулями до 6 цифр.
+- Jakarta Mail отправляет письмо через SMTP с обязательным STARTTLS.
+- После отправки сохраняются SHA-256-хеш кода и время создания.
+
+Challenge: запись с codeHash, createdAt и количеством попыток attempts.
+ConcurrentHashMap хранит записи по email в памяти процесса.
+
+verifyCode(email, code):
+- Проверяет формат: ровно 6 цифр.
+- Находит запись по email.
+- Проверяет срок действия: 5 минут.
+- Ограничивает количество попыток: 3.
+- Хеширует введённый код и сравнивает хеши через MessageDigest.isEqual.
+- При успехе удаляет запись; при исчерпании попыток также удаляет запись.
+
+hash(value): вычисляет SHA-256 и переводит результат в шестнадцатеричную строку.
+Это не шифрование: хеш не расшифровывают, а сравнивают с хешем введённого значения.
+У шестизначного кода мало вариантов: один SHA-256 не защищает от перебора при утечке
+хешей. Для такой защиты можно применять HMAC с отдельным серверным секретом.
+Пароли пользователей обрабатываются отдельно через BCrypt в AuthService.
+
+4. ОГРАНИЧЕНИЯ ТЕКУЩЕЙ РЕАЛИЗАЦИИ
+
+- Коды теряются при перезапуске и не разделяются между несколькими серверами.
+- synchronized(requestCode) блокирует отправку других кодов на время SMTP-вызова.
+- Удаление записи задумано как одноразовое потребление, но строгой атомарности нет:
+  два параллельных verifyCode могут заранее получить один Challenge и оба пройти
+  проверку. После захвата блокировки необходимо повторно проверять актуальность
+  записи или атомарно проверять и потреблять её в общем хранилище.
+- Лимит повторной отправки связан с существованием Challenge. Для полноценного
+  ограничения частоты нужен независимый счётчик запросов по адресу/IP.
+- Просроченные записи не удаляются автоматически фоновым процессом.
+
+Это описание существующего кода; перечисленные ограничения этим документом
+не исправляются. Для настоящей 2FA нужно изменить сценарий входа: после пароля
+создавать краткоживущую попытку входа, проверять второй фактор и только потом
+выдавать полноценные токены доступа.
+
+5. ИСХОДНЫЙ КОД СЕРВИСА (КОПИЯ ДЛЯ РАЗБОРА)
+
+package com.kindergarten.backend.service;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.Message;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.MimeMessage;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Service
+public class EmailVerificationService {
+    private static final Duration CODE_LIFETIME = Duration.ofMinutes(5);
+    private static final Duration RESEND_DELAY = Duration.ofSeconds(60);
+    private static final int MAX_ATTEMPTS = 3;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final String host;
+    private final int port;
+    private final String username;
+    private final String password;
+    private final String from;
+    private final Map<String, Challenge> challenges = new ConcurrentHashMap<>();
+
+    public EmailVerificationService(
+            @Value("${SMTP_HOST:smtp.gmail.com}") String host,
+            @Value("${SMTP_PORT:587}") int port,
+            @Value("${SMTP_USERNAME:}") String username,
+            @Value("${SMTP_PASSWORD:}") String password,
+            @Value("${SMTP_FROM:}") String from) {
+        this.host = host;
+        this.port = port;
+        this.username = username;
+        this.password = password;
+        this.from = from;
+    }
+
+    public synchronized void requestCode(String email) {
+        Instant now = Instant.now();
+        Challenge previous = challenges.get(email);
+        if (previous != null && now.isBefore(previous.createdAt.plus(RESEND_DELAY))) {
+            throw new IllegalArgumentException("Код уже отправлен. Подождите минуту и попробуйте снова.");
+        }
+
+        if (username.isBlank() || password.isBlank() || host.isBlank() || port < 1 || port > 65535) {
+            throw new EmailDeliveryException();
+        }
+
+        String code = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
+        try {
+            Properties properties = new Properties();
+            properties.put("mail.smtp.host", host);
+            properties.put("mail.smtp.port", Integer.toString(port));
+            properties.put("mail.smtp.auth", "true");
+            properties.put("mail.smtp.starttls.enable", "true");
+            properties.put("mail.smtp.starttls.required", "true");
+            properties.put("mail.smtp.connectiontimeout", "10000");
+            properties.put("mail.smtp.timeout", "10000");
+            properties.put("mail.smtp.writetimeout", "10000");
+
+            Session session = Session.getInstance(properties);
+            MimeMessage message = new MimeMessage(session);
+            message.setFrom(from.isBlank() ? username : from);
+            message.setRecipients(Message.RecipientType.TO, email);
+            message.setSubject("Код подтверждения регистрации", StandardCharsets.UTF_8.name());
+            message.setText("Ваш код подтверждения: " + code + "\nКод действует 5 минут.",
+                    StandardCharsets.UTF_8.name());
+            try (Transport transport = session.getTransport("smtp")) {
+                transport.connect(host, username, password);
+                transport.sendMessage(message, message.getAllRecipients());
+            }
+        } catch (MessagingException | RuntimeException error) {
+            throw new EmailDeliveryException(error);
+        }
+
+        challenges.put(email, new Challenge(hash(code), Instant.now()));
+    }
+
+    public void verifyCode(String email, String code) {
+        if (code == null || !code.matches("\\d{6}")) {
+            throw new IllegalArgumentException("Введите шестизначный код из письма.");
+        }
+        Challenge challenge = challenges.get(email);
+        if (challenge == null) {
+            throw new IllegalArgumentException("Сначала запросите код подтверждения.");
+        }
+
+        synchronized (challenge) {
+            if (Instant.now().isAfter(challenge.createdAt.plus(CODE_LIFETIME))) {
+                challenges.remove(email, challenge);
+                throw new IllegalArgumentException("Срок действия кода истёк. Запросите новый.");
+            }
+            if (challenge.attempts >= MAX_ATTEMPTS) {
+                challenges.remove(email, challenge);
+                throw new IllegalArgumentException("Попытки закончились. Запросите новый код.");
+            }
+
+            challenge.attempts++;
+            if (!MessageDigest.isEqual(
+                    challenge.codeHash.getBytes(StandardCharsets.US_ASCII),
+                    hash(code).getBytes(StandardCharsets.US_ASCII))) {
+                if (challenge.attempts >= MAX_ATTEMPTS) {
+                    challenges.remove(email, challenge);
+                    throw new IllegalArgumentException("Попытки закончились. Запросите новый код.");
+                }
+                throw new IllegalArgumentException(
+                        "Неверный код. Осталось попыток: " + (MAX_ATTEMPTS - challenge.attempts) + ".");
+            }
+            challenges.remove(email, challenge);
+        }
+    }
+
+    private String hash(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("Не удалось обработать код подтверждения.", error);
+        }
+    }
+
+    public static class EmailDeliveryException extends RuntimeException {
+        public EmailDeliveryException() {
+            super("Отправка писем не настроена. Администратор должен указать SMTP_USERNAME и SMTP_PASSWORD.");
+        }
+
+        public EmailDeliveryException(Throwable cause) {
+            super("Не удалось отправить письмо с кодом. Проверьте SMTP-настройки.", cause);
+        }
+    }
+
+    private static final class Challenge {
+        private final String codeHash;
+        private final Instant createdAt;
+        private int attempts;
+
+        private Challenge(String codeHash, Instant createdAt) {
+            this.codeHash = codeHash;
+            this.createdAt = createdAt;
+        }
+    }
+}
